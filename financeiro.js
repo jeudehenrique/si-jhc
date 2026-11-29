@@ -38,7 +38,8 @@ function parcels(ym) {
 function finTotals(ym) {
   const ps = parcels(ym);
   const av = state.receipts.filter(r => r.kind === 'avulso' && monthOf(r.dueDate) === ym).sort((a, b) => a.dueDate.localeCompare(b.dueDate));
-  const fixed = state.costs.filter(c => c.kind === 'fixed' && c.active);
+  // custo fixo só conta a partir do mês em que passa a valer (sem data = vale em todos os meses)
+  const fixed = state.costs.filter(c => c.kind === 'fixed' && c.active && (!c.date || monthOf(c.date) <= ym));
   const variable = state.costs.filter(c => c.kind === 'variable' && c.date && monthOf(c.date) === ym);
   const previsto = r2(sum(ps, p => p.amount) + sum(av, r => r.amount));
   const recebido = r2(sum(ps.filter(p => p.paid), p => p.amount) + sum(av.filter(r => r.paidAt), r => r.amount));
@@ -113,7 +114,7 @@ function renderFinanceiro() {
       <div class="fdue">${r.paidAt ? `recebido ${fmtDate(r.paidAt)}` : `previsto ${fmtDate(r.dueDate)}`}</div>
       <div class="famt">${money(r.amount)}</div><span class="muted small-note">editar</span></div>`;
   const costRow = c => `<div class="frow cost ${c.kind === 'fixed' && !c.active ? 'off' : ''}" data-fin="cost" data-id="${c.id}" role="button" tabindex="0">
-      <div><b>${esc(c.name)}</b><small>${catName(c.category)} · ${c.kind === 'fixed' ? (c.active ? 'fixo mensal' : 'fixo pausado') + (c.payDay ? ' · paga dia ' + c.payDay : ' · sem dia de pagamento') : 'variável · paga ' + fmtDate(c.date)}</small></div>
+      <div><b>${esc(c.name)}</b><small>${catName(c.category)} · ${c.kind === 'fixed' ? (c.active ? 'fixo mensal' : 'fixo pausado') + (c.date ? ' · vale desde ' + c.date.slice(0, 7).split('-').reverse().join('/') : '') + (c.payDay ? ' · paga dia ' + c.payDay : ' · sem dia de pagamento') : 'variável · paga ' + fmtDate(c.date)}</small></div>
       <div class="famt">− ${money(c.amount)}</div><span class="muted small-note">editar</span></div>`;
   const pausedFixed = state.costs.filter(c => c.kind === 'fixed' && !c.active);
   return `<div class="page-head">
@@ -181,7 +182,7 @@ function renderFinMini() {
 /* ---------- custo: criar, editar, apagar ---------- */
 function syncCostForm() {
   const fixed = $$('#fcKind').value === 'fixed';
-  $$('#fcDateWrap').classList.toggle('hidden', fixed);
+  $$('#fcDateLbl').textContent = fixed ? 'Vale a partir de (vazio = todos os meses)' : 'Data do pagamento';
   $$('#fcDayWrap').classList.toggle('hidden', !fixed);
   $$('#fcActiveWrap').classList.toggle('hidden', !fixed);
   $$('#fcDate').required = !fixed;
@@ -196,7 +197,7 @@ function openCost(id) {
   $$('#fcCat').value = c.category || 'ferramenta';
   $$('#fcKind').value = c.kind || 'fixed';
   $$('#fcAmount').value = c.amount ?? '';
-  $$('#fcDate').value = c.date || (monthOf(todayStr()) === finMonth ? todayStr() : finMonth + '-01');
+  $$('#fcDate').value = c.date || (id && c.kind === 'fixed' ? '' : (monthOf(todayStr()) === finMonth ? todayStr() : finMonth + '-01'));
   $$('#fcActive').checked = c.active !== false;
   $$('#fcDay').value = c.payDay || '';
   $$('#fcDelete').classList.toggle('hidden', !id);
@@ -208,7 +209,7 @@ $$('#costForm').addEventListener('submit', e => {
   e.preventDefault();
   const kind = $$('#fcKind').value;
   const data = { name: $$('#fcName').value.trim(), category: $$('#fcCat').value, kind, amount: r2(Math.max(0, Number($$('#fcAmount').value))),
-    date: kind === 'variable' ? $$('#fcDate').value : null, payDay: kind === 'fixed' ? Math.min(31, Math.max(1, Math.round(Number($$('#fcDay').value) || 1))) : null,
+    date: $$('#fcDate').value || null, payDay: kind === 'fixed' ? Math.min(31, Math.max(1, Math.round(Number($$('#fcDay').value) || 1))) : null,
     active: kind === 'fixed' ? $$('#fcActive').checked : true };
   if (!data.name || (kind === 'variable' && !data.date)) return;
   if (editingCostId) Object.assign(state.costs.find(x => x.id === editingCostId), data);
