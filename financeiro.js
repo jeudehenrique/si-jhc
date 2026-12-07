@@ -169,7 +169,7 @@ function renderFinanceiroConteudo() {
   <div class="section-title">Custos <b>do mês</b> <button class="btn small primary" data-fin="cost-new" style="margin-left:8px">+ Custo</button></div>
   <div class="flist">${t.fixed.length || t.variable.length || pausedFixed.length ? [...byPayDay(t.fixed), ...t.variable, ...byPayDay(pausedFixed)].map(costRow).join('')
     : '<div class="card empty">Nenhum custo lançado. Use "+ Custo" para ferramentas, assinaturas, anúncios próprios e gastos do mês.</div>'}
-    <button class="btn small fadd" data-fin="cost-new">+ Adicionar custo</button></div>
+  </div>
   <div class="card fprofit"><div><span class="muted">Total de custos do mês</span><b>${money(t.custos)}</b></div></div>
 
   <div class="section-title">Gastos <b>pessoais</b> <span class="muted small-note">(temporário, não entra nos custos da empresa)</span>
