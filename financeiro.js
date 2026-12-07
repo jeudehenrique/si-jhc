@@ -17,6 +17,9 @@ let finMonth = '', editingCostId = null, editingIncomeId = null, editingPersonal
 const PES_CATS = [['combustivel', 'Combustível'], ['lanche', 'Lanche'], ['supermercado', 'Supermercado'], ['academia', 'Academia'], ['moto', 'Moto / manutenção'], ['seguro', 'Seguro'], ['marketplace', 'Marketplace / Mercado Livre'], ['outros', 'Outros']];
 const FIN_PIN_HASH = 'b4587def7726374a042eab4694517bfb5e3fcc26c129541a20522da99cf3d74d';
 const pinAtivo = () => finSettings().pinAtivo !== false;
+// empresas parceiras: não pagam mensalidade, então não aparecem em recebimentos nem em "sem valor na ficha"
+const PARCEIROS_PADRAO = ['painel-act_303395031764309', 'painel-act_474760880021054']; // JH Company (agência) e Lave Mais
+const ehParceiro = c => (finSettings().parceiros || PARCEIROS_PADRAO).includes(c.id);
 const gastosPes = () => (state.gastosPessoais || []).filter(g => monthOf(g.date) === finMonth).sort((a, b) => b.date.localeCompare(a.date));
 async function sha256Hex(texto) {
   const bytes = new TextEncoder().encode(texto);
@@ -39,7 +42,7 @@ const sum = (arr, f) => r2(arr.reduce((s, x) => s + (Number(f(x)) || 0), 0));
 // parcelas esperadas no mês, a partir da ficha de cada cliente (valor e dias de pagamento)
 function parcels(ym) {
   const all = daysOfMonth(ym);
-  return state.clients.filter(c => Number(c.fee) > 0 && (!c.startDate || c.startDate <= monthEnd(ym))).flatMap(c => {
+  return state.clients.filter(c => !ehParceiro(c) && Number(c.fee) > 0 && (!c.startDate || c.startDate <= monthEnd(ym))).flatMap(c => {
     const days = (c.payDays || []).filter(Boolean);
     const n = days.length === 2 ? 2 : 1;
     return (n === 2 ? days : [days[0] || 1]).map((d, i) => {
@@ -97,7 +100,7 @@ function simResultHTML() {
 function finResumoAnualHTML() {
   const anos = [...new Set(state.receipts.filter(r => r.paidAt).map(r => r.paidAt.slice(0, 4)))].sort();
   const recebido = a => state.receipts.filter(r => r.paidAt && r.paidAt.slice(0, 4) === a).reduce((s, r) => s + Number(r.amount), 0);
-  const pagantes = state.clients.filter(c => Number(c.fee) > 0), mrr = pagantes.reduce((s, c) => s + Number(c.fee), 0);
+  const pagantes = state.clients.filter(c => Number(c.fee) > 0 && !ehParceiro(c)), mrr = pagantes.reduce((s, c) => s + Number(c.fee), 0);
   const cell = (t, v, sub) => `<div class="card fcell"><small>${t}</small><div class="gnum"><b>${v}</b></div><div class="gsub">${sub}</div></div>`;
   return `<div class="section-title">Visão <b>anual</b></div><div class="fgrid">
     ${anos.map(a => cell(`Recebido em ${a}`, money(recebido(a)), a === todayStr().slice(0, 4) ? 'até hoje' : 'ano fechado')).join('')}
@@ -114,7 +117,7 @@ function renderFinanceiroConteudo() {
   const goal = Number(set.revenueGoal) || 0, today = todayStr();
   const banner = DB.online && !(DB.ready('costs') && DB.ready('receipts') && DB.ready('settings'))
     ? `<div class="alertbox danger">⚠️ <div><b>Falta um passo no banco online.</b> Para salvar o financeiro, é preciso rodar a migração 6 no Supabase. Enquanto isso, os lançamentos não são salvos.</div></div>` : '';
-  const noFee = state.clients.filter(c => !(Number(c.fee) > 0));
+  const noFee = state.clients.filter(c => !(Number(c.fee) > 0) && !ehParceiro(c));
   const parcelRow = p => {
     const late = !p.paid && p.due < today, isToday = !p.paid && p.due === today;
     return `<div class="frow ${p.paid ? 'paid' : late ? 'late' : isToday ? 'today' : ''}">
