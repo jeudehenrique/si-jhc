@@ -822,3 +822,14 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%;text-size-adjus
 /* passo feito: caixinha fechada, só o título e o botão */
 .passo-fechado{padding:12px 16px}
 .passo-fechado .pbody{flex:1}
+
+/* passo feito: seta para abrir e fechar os detalhes */
+.passo-fechado > summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:2px 0}
+.passo-fechado > summary::-webkit-details-marker{display:none}
+.passo-fechado > summary::after{content:"▸";margin-left:auto;color:var(--muted,#94a3b8);transition:transform .15s}
+.passo-fechado[open] > summary::after{transform:rotate(90deg)}
+.passo-fechado .pbody{display:flex;flex-direction:column;gap:4px;margin:10px 0 6px 40px}
+.passo-fechado .pact{display:flex;justify-content:flex-end}
+
+/* demandas: a barra colorida vira um ponto discreto (sem listras), no padrão moderno do app */
+.item .bar{width:8px;height:8px;border-radius:50%;align-self:center;justify-self:center}

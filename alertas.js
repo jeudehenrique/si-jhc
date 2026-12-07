@@ -158,11 +158,10 @@ function planoHTML() {
     <div class="plano">${[p1, p2, p3, p4].map(p => {
       const ok = marcados.includes(p.n);
       // feito: a caixinha fecha e mostra só o título e o botão Desmarcar
-      if (ok) return `<div class="card passo ok passo-fechado">
-        <div class="pnum">${p.n}</div>
-        <div class="pbody"><b>${esc(p.titulo)}</b></div>
-        <div class="pact"><span class="asev ok">Feito</span>
-          <button class="btn small" data-plano="${p.n}">Desmarcar</button></div></div>`;
+      if (ok) return `<details class="card passo ok passo-fechado">
+        <summary class="pfech-topo"><span class="pnum">${p.n}</span><b>${esc(p.titulo)}</b><span class="asev ok">Feito</span></summary>
+        <div class="pbody">${p.linhas.map(t => `<small>${esc(t)}</small>`).join('')}</div>
+        <div class="pact"><button class="btn small" data-plano="${p.n}">Desmarcar</button></div></details>`;
       return `<div class="card passo ${ok || p.done ? 'ok' : ''}">
         <div class="pnum">${p.n}</div>
         <div class="pbody"><b>${esc(p.titulo)}</b>${p.linhas.map(t => `<small>${esc(t)}</small>`).join('')}</div>
