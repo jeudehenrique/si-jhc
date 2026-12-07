@@ -22,6 +22,8 @@ function privProcessar() {
   const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
     acceptNode: n => {
       if (!n.parentElement || n.parentElement.closest('script,style,textarea,input,option,select,svg,.vv,.crc-n,.pnum,.crc-tab')) return NodeFilter.FILTER_REJECT;
+      // só o movimento é ocultado (Financeiro e o resumo da tela inicial); cadastros e outras telas ficam visíveis
+      if (!(location.hash.startsWith('#financeiro') || n.parentElement.closest('.fmini'))) return NodeFilter.FILTER_REJECT;
       const re = privNum(n) ? PRIV_RE_NUM : PRIV_RE; re.lastIndex = 0;
       const ok = re.test(n.nodeValue); re.lastIndex = 0;
       return ok ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
@@ -60,7 +62,46 @@ function privAlternar() {
 }
 
 document.body.classList.add('priv-on');
-document.addEventListener('click', e => { if (e.target.closest('#privBtn')) privAlternar(); });
+/* Mostrar valores pede o código de 4 dígitos (se estiver ligado no Financeiro).
+   Depois de entrar, ficam visíveis por 10 minutos e se ocultam sozinhos. Ocultar é imediato. */
+const PRIV_PIN_HASH = 'b4587def7726374a042eab4694517bfb5e3fcc26c129541a20522da99cf3d74d';
+const PRIV_MINUTOS = 10;
+let privLiberadoAte = 0, privTimerOcultar = null;
+async function privSha(texto) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(texto));
+  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+function privAplicar() {
+  document.body.classList.toggle('priv-on', privOculto);
+  privObs.disconnect(); privProcessar(); privObs.observe(document.body, { childList: true, subtree: true, characterData: true });
+  privAtualizarBotao();
+}
+function privMostrar() {
+  privOculto = false; privLiberadoAte = Date.now() + PRIV_MINUTOS * 60 * 1000;
+  clearTimeout(privTimerOcultar);
+  privTimerOcultar = setTimeout(() => { privOculto = true; privAplicar(); }, PRIV_MINUTOS * 60 * 1000 + 300);
+  privAplicar();
+}
+function privOcultar() { clearTimeout(privTimerOcultar); privLiberadoAte = 0; privOculto = true; privAplicar(); }
+document.addEventListener('click', async e => {
+  if (!e.target.closest('#privBtn')) return;
+  if (!privOculto) return privOcultar();
+  const pedeCodigo = typeof pinAtivo === 'function' ? pinAtivo() : false;
+  if (!pedeCodigo || Date.now() < privLiberadoAte) return privMostrar();
+  const d = document.getElementById('privPinDialog');
+  document.getElementById('privPinInput').value = ''; document.getElementById('privPinErro').textContent = '';
+  d.showModal(); document.getElementById('privPinInput').focus();
+});
+document.addEventListener('submit', async e => {
+  if (e.target.id !== 'privPinForm') return;
+  e.preventDefault();
+  const v = document.getElementById('privPinInput').value.trim();
+  if (await privSha(v) === PRIV_PIN_HASH) { document.getElementById('privPinDialog').close(); privMostrar(); return; }
+  // código errado: não mostra nada
+  document.getElementById('privPinErro').textContent = 'Código incorreto.';
+  document.getElementById('privPinInput').value = '';
+});
+document.addEventListener('click', e => { if (e.target.closest('#privPinCancel')) document.getElementById('privPinDialog').close(); });
 privProcessar(); privAtualizarBotao();
 privObs.observe(document.body, { childList: true, subtree: true, characterData: true });
 

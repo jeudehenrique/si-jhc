@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=20261207133316">
+<link rel="stylesheet" href="styles.css?v=20261207134456">
 </head>
 <body>
 
@@ -263,6 +263,19 @@
   </form>
 </dialog>
 
+<dialog id="privPinDialog">
+  <form method="dialog" id="privPinForm">
+    <h2 class="title">MOSTRAR <b>VALORES</b></h2>
+    <label>Código de 4 dígitos<input id="privPinInput" type="password" inputmode="numeric" autocomplete="one-time-code" maxlength="4" pattern="[0-9]{4}" required></label>
+    <p class="muted small-note" id="privPinErro"></p>
+    <div class="dialog-actions">
+      <span class="spacer"></span>
+      <button type="button" class="btn ghost" id="privPinCancel">Cancelar</button>
+      <button type="submit" class="btn primary">Mostrar</button>
+    </div>
+  </form>
+</dialog>
+
 <dialog id="personalDialog">
   <form method="dialog" id="personalForm">
     <h2 class="title" id="personalTitle">GASTO <b>PESSOAL</b></h2>
@@ -302,22 +315,22 @@
 
 <div id="toast" class="toast hidden"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js?v=20261207133316"></script>
-<script src="icones.js?v=20261207133316"></script>
-<script src="privacidade.js?v=20261207133316"></script>
-<script src="data.js?v=20261207133316"></script>
-<script src="calendar.js?v=20261207133316"></script>
-<script src="metas.js?v=20261207133316"></script>
-<script src="crescimento.js?v=20261207133316"></script>
-<script src="clientes.js?v=20261207133316"></script>
-<script src="agentes.js?v=20261207133316"></script>
-<script src="office.js?v=20261207133316"></script>
-<script src="escritorio.js?v=20261207133316"></script>
-<script src="salas.js?v=20261207133316"></script>
-<script src="financeiro.js?v=20261207133316"></script>
-<script src="alertas.js?v=20261207133316"></script>
-<script src="anuncios.js?v=20261207133316"></script>
-<script src="app.js?v=20261207133316"></script>
+<script src="config.js?v=20261207134456"></script>
+<script src="icones.js?v=20261207134456"></script>
+<script src="privacidade.js?v=20261207134456"></script>
+<script src="data.js?v=20261207134456"></script>
+<script src="calendar.js?v=20261207134456"></script>
+<script src="metas.js?v=20261207134456"></script>
+<script src="crescimento.js?v=20261207134456"></script>
+<script src="clientes.js?v=20261207134456"></script>
+<script src="agentes.js?v=20261207134456"></script>
+<script src="office.js?v=20261207134456"></script>
+<script src="escritorio.js?v=20261207134456"></script>
+<script src="salas.js?v=20261207134456"></script>
+<script src="financeiro.js?v=20261207134456"></script>
+<script src="alertas.js?v=20261207134456"></script>
+<script src="anuncios.js?v=20261207134456"></script>
+<script src="app.js?v=20261207134456"></script>
 <script>if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});</script>
 </body>
 </html>
