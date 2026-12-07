@@ -65,7 +65,7 @@ document.body.classList.add('priv-on');
 /* Mostrar valores pede o código de 4 dígitos (se estiver ligado no Financeiro).
    Depois de entrar, ficam visíveis por 10 minutos e se ocultam sozinhos. Ocultar é imediato. */
 const PRIV_PIN_HASH = 'b4587def7726374a042eab4694517bfb5e3fcc26c129541a20522da99cf3d74d';
-const PRIV_MINUTOS = 60;
+const PRIV_MINUTOS = 30;
 let privLiberadoAte = 0, privTimerOcultar = null;
 async function privSha(texto) {
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(texto));
