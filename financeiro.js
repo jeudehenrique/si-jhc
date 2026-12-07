@@ -14,7 +14,7 @@ let finMonth = '', editingCostId = null, editingIncomeId = null, editingPersonal
 /* ---------- gastos pessoais (temporário) e código de acesso ----------
    O código é só uma barreira contra clique acidental: o arquivo do app é visível, então quem olhar o código-fonte vê o hash.
    Guardamos só o hash SHA-256 do código, nunca o número. */
-const PES_CATS = [['combustivel', 'Combustível'], ['lanche', 'Lanche'], ['supermercado', 'Supermercado'], ['academia', 'Academia'], ['moto', 'Moto'], ['seguro', 'Seguro'], ['outros', 'Outros']];
+const PES_CATS = [['combustivel', 'Combustível'], ['lanche', 'Lanche'], ['supermercado', 'Supermercado'], ['academia', 'Academia'], ['moto', 'Moto'], ['seguro', 'Seguro'], ['manutencao', 'Manutenção / oficina'], ['outros', 'Outros']];
 const FIN_PIN_HASH = 'b4587def7726374a042eab4694517bfb5e3fcc26c129541a20522da99cf3d74d';
 const pinAtivo = () => finSettings().pinAtivo !== false;
 const gastosPes = () => (state.gastosPessoais || []).filter(g => monthOf(g.date) === finMonth).sort((a, b) => b.date.localeCompare(a.date));
