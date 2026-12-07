@@ -170,6 +170,7 @@ function renderFinanceiroConteudo() {
   <div class="flist">${t.fixed.length || t.variable.length || pausedFixed.length ? [...byPayDay(t.fixed), ...t.variable, ...byPayDay(pausedFixed)].map(costRow).join('')
     : '<div class="card empty">Nenhum custo lançado. Use "+ Custo" para ferramentas, assinaturas, anúncios próprios e gastos do mês.</div>'}
     <button class="btn small fadd" data-fin="cost-new">+ Adicionar custo</button></div>
+  <div class="card fprofit"><div><span class="muted">Total de custos do mês</span><b>${money(t.custos)}</b></div></div>
 
   <div class="section-title">Gastos <b>pessoais</b> <span class="muted small-note">(temporário, não entra nos custos da empresa)</span>
     <button class="btn small primary" data-fin="pes-new" style="margin-left:8px">+ Gasto</button></div>
@@ -280,13 +281,11 @@ function pesResumoHTML() {
   const porCat = PES_CATS.map(([k, l]) => [l, r2(sum(lista.filter(g => g.category === k), g => g.amount))]).filter(([, v]) => v > 0);
   const porCartao = [['PJ', 'Cartão PJ'], ['PF', 'Cartão PF'], [null, 'Sem cartão marcado']]
     .map(([k, l]) => [l, r2(sum(lista.filter(g => (g.card || null) === k), g => g.amount))]).filter(([, v]) => v > 0);
-  return `<div class="card sim">
-    <div class="simline"><b>Total gasto pessoal no mês</b><span><b>${money(total)}</b></span></div>
-    <div class="grid2" style="margin-top:10px">
-      <div><b>Por categoria</b>${porCat.map(([l, v]) => linha(l, v)).join('')}</div>
-      <div><b>Por cartão</b>${porCartao.map(([l, v]) => linha(l, v)).join('')}</div>
-    </div>
-  </div>`;
+  return `<div class="card fprofit"><div><span class="muted">Total gasto pessoal no mês</span><b>${money(total)}</b></div></div>
+    <div class="grid2 pes-resumo">
+      <div class="card"><b>Por categoria</b>${porCat.map(([l, v]) => linha(l, v)).join('')}</div>
+      <div class="card"><b>Por cartão</b>${porCartao.map(([l, v]) => linha(l, v)).join('')}</div>
+    </div>`;
 }
 const pesRow = g => `<div class="frow cost" data-fin="pes" data-id="${g.id}" role="button" tabindex="0">
   <div><b>${esc(g.description || pesCatName(g.category))}</b><small>${pesCatName(g.category)}${g.card ? ' · cartão ' + g.card : ''} · ${fmtDate(g.date)}</small></div>
