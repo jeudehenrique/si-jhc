@@ -162,7 +162,7 @@ function renderFinanceiroConteudo() {
   </div>
   ${noFee.length ? `<div class="alertbox">⚠️ <div>${noFee.length} cliente(s) sem valor na ficha: ${noFee.map(c => esc(c.name)).join(', ')}. <a href="#" data-act="clients" style="color:var(--accent)">Completar</a></div></div>` : ''}
 
-  <div class="section-title">Recebimentos <b>do mês</b> <button class="btn small ghost" data-fin="income-new" style="margin-left:8px">+ Receita avulsa</button></div>
+  <div class="section-title">Recebimentos <b>do mês</b> <button class="btn small primary" data-fin="income-new" style="margin-left:8px">+ Receita avulsa</button></div>
   <div class="flist">${t.ps.length || t.av.length ? t.ps.map(parcelRow).join('') + t.av.map(avRow).join('')
     : '<div class="card empty">Nada a receber neste mês. Cadastre o valor e os dias de pagamento na ficha dos clientes.</div>'}</div>
 
@@ -170,7 +170,7 @@ function renderFinanceiroConteudo() {
   <div class="flist">${t.fixed.length || t.variable.length || pausedFixed.length ? [...byPayDay(t.fixed), ...t.variable, ...byPayDay(pausedFixed)].map(costRow).join('')
     : '<div class="card empty">Nenhum custo lançado. Use "+ Custo" para ferramentas, assinaturas, anúncios próprios e gastos do mês.</div>'}
   </div>
-  <div class="card fprofit"><div><span class="muted">Total de custos do mês</span><b>${money(t.custos)}</b></div></div>
+  <div class="card fprofit" style="margin-top:18px"><div><span class="muted">Total de custos do mês</span><b>${money(t.custos)}</b></div></div>
 
   <div class="section-title">Gastos <b>pessoais</b> <span class="muted small-note">(temporário, não entra nos custos da empresa)</span>
     <button class="btn small primary" data-fin="pes-new" style="margin-left:8px">+ Gasto</button></div>
