@@ -813,4 +813,4 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%;text-size-adjus
 .pinform input{font-size:20px;letter-spacing:6px;width:150px;text-align:center}
 
 /* valores ocultos até o código ser digitado (ficam visíveis por 10 minutos) */
-.valores-ocultos .famt,.valores-ocultos .fnum,.valores-ocultos .fprofit b,.valores-ocultos .simres,.valores-ocultos .gnum,.valores-ocultos .progress,.valores-ocultos .simin input,.valores-ocultos .fgoal-in input{filter:blur(7px);user-select:none}
+.valores-ocultos .famt,.valores-ocultos .fnum,.valores-ocultos .fprofit b,.valores-ocultos .simres,.valores-ocultos .gnum,.valores-ocultos .progress{filter:blur(7px);user-select:none}

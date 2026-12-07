@@ -38,11 +38,8 @@ function privProcessar() {
     frag.append(txt.slice(ultimo)); n.replaceWith(frag);
   });
   document.querySelectorAll('.vv').forEach(s => { s.textContent = privOculto ? privMascara(s.dataset.v) : s.dataset.v; });
-  document.querySelectorAll(PRIV_CAMPOS).forEach(i => {
-    if (i.dataset.priv === undefined) i.dataset.priv = i.type || 'text';
-    if (privOculto) { if (i.type !== 'text') i.type = 'text'; i.classList.add('priv-campo'); }
-    else { i.type = i.dataset.priv; i.classList.remove('priv-campo'); }
-  });
+  // campos de digitar (valor, meta, telefone) ficam VISÍVEIS para você conferir o que está digitando;
+  // só os valores mostrados na tela são ocultados (acima)
 }
 
 // roda dentro do próprio ciclo de desenho (sem piscar o valor real) e ignora as mudanças que ela mesma faz
