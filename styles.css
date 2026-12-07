@@ -806,3 +806,8 @@ body.priv-on #privBtn{border-color:color-mix(in srgb,var(--gold) 55%,var(--borde
 /* comportamento de app no celular: sem zoom de pinça nem de toque duplo, sem zoom automático ao digitar */
 html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%;text-size-adjust:100%;overscroll-behavior:none}
 @media (max-width:760px){ input,select,textarea{font-size:16px} }
+
+/* código de acesso ao financeiro */
+.pingate{max-width:360px}
+.pinform{display:flex;gap:8px;margin-top:10px;align-items:center}
+.pinform input{font-size:20px;letter-spacing:6px;width:150px;text-align:center}

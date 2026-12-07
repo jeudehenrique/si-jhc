@@ -9,7 +9,32 @@ const ROLES = [['gestao', 'Gestão (clientes, prazos e atendimento)'], ['ia', 'C
 const r2 = n => Math.round((Number(n) || 0) * 100) / 100;
 const byPayDay = l => l.slice().sort((a, b) => (a.payDay || 99) - (b.payDay || 99) || a.name.localeCompare(b.name));
 const catName = k => (COST_CATS.find(c => c[0] === k) || [, 'Outros'])[1];
-let finMonth = '', editingCostId = null, editingIncomeId = null;
+let finMonth = '', editingCostId = null, editingIncomeId = null, editingPersonalId = null;
+
+/* ---------- gastos pessoais (temporário) e código de acesso ----------
+   O código é só uma barreira contra clique acidental: o arquivo do app é visível, então quem olhar o código-fonte vê o hash.
+   Guardamos só o hash SHA-256 do código, nunca o número. */
+const PES_CATS = [['combustivel', 'Combustível'], ['lanche', 'Lanche'], ['academia', 'Academia'], ['moto', 'Moto'], ['seguro', 'Seguro'], ['outros', 'Outros']];
+const FIN_PIN_HASH = 'b4587def7726374a042eab4694517bfb5e3fcc26c129541a20522da99cf3d74d';
+let finLiberado = false;
+const pinAtivo = () => finSettings().pinAtivo !== false;
+const gastosPes = () => (state.gastosPessoais || []).filter(g => monthOf(g.date) === finMonth).sort((a, b) => b.date.localeCompare(a.date));
+async function sha256Hex(texto) {
+  const bytes = new TextEncoder().encode(texto);
+  const buf = await crypto.subtle.digest('SHA-256', bytes);
+  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+function pinGateHTML() {
+  return `<div class="page-head"><h1 class="title"><b>FINANCEIRO</b></h1></div>
+  <div class="card pingate">
+    <p>Digite o código de 4 dígitos para abrir o financeiro.</p>
+    <form id="pinForm" class="pinform">
+      <input id="pinInput" type="password" inputmode="numeric" autocomplete="one-time-code" maxlength="4" pattern="[0-9]{4}" required aria-label="Código de 4 dígitos">
+      <button type="submit" class="btn primary">Entrar</button>
+    </form>
+    <p class="muted small-note" id="pinErro"></p>
+  </div>`;
+}
 
 /* ---------- configurações (meta e simulador) ---------- */
 const finSettings = () => state.settings.find(s => s.key === 'finance')?.data || {};
@@ -94,6 +119,7 @@ function finResumoAnualHTML() {
 
 function renderFinanceiro() {
   if (!finMonth) finMonth = todayStr().slice(0, 7);
+  if (pinAtivo() && !finLiberado) return pinGateHTML();
   const ym = finMonth, t = finTotals(ym), set = finSettings(), sim = set.sim || {};
   const goal = Number(set.revenueGoal) || 0, today = todayStr();
   const banner = DB.online && !(DB.ready('costs') && DB.ready('receipts') && DB.ready('settings'))
@@ -155,6 +181,11 @@ function renderFinanceiro() {
     : '<div class="card empty">Nenhum custo lançado. Use "+ Custo" para ferramentas, assinaturas, anúncios próprios e gastos do mês.</div>'}
     <button class="btn small fadd" data-fin="cost-new">+ Adicionar custo</button></div>
 
+  <div class="section-title">Gastos <b>pessoais</b> <span class="muted small-note">(temporário, não entra nos custos da empresa)</span>
+    <button class="btn small primary" data-fin="pes-new" style="margin-left:8px">+ Gasto</button></div>
+  ${pesResumoHTML()}
+  <div class="flist">${gastosPes().length ? gastosPes().map(pesRow).join('') : '<div class="card empty">Nenhum gasto pessoal neste mês.</div>'}</div>
+
   <div class="section-title">Simulador de <b>contratação</b></div>
   <div class="card sim">
     <div class="grid2 simin">
@@ -166,11 +197,14 @@ function renderFinanceiro() {
     </div>
     <div id="simRes" class="simres">${simResultHTML()}</div>
   </div>
-  <p class="note">A SI só registra e calcula o que você lança: nada é cobrado nem enviado. Custos fixos valem para todos os meses enquanto estiverem ativos.</p>`;
+  <p class="note">A SI só registra e calcula o que você lança: nada é cobrado nem enviado. Custos fixos valem para todos os meses enquanto estiverem ativos.</p>
+  <p class="note">Código de acesso ao financeiro: ${pinAtivo() ? 'ligado' : 'desligado'}.
+    ${pinAtivo() ? '<button class="btn small ghost" data-fin="pin-desligar">Desligar código</button>' : '<button class="btn small ghost" data-fin="pin-ligar">Ligar código</button>'}</p>`;
 }
 
 function renderFinMini() {
   const ym = todayStr().slice(0, 7), t = finTotals(ym), goal = Number(finSettings().revenueGoal) || 0;
+  if (pinAtivo() && !finLiberado) return '';
   if (!t.previsto && !t.custos) return '';
   return `<div class="section-title">Financeiro <b>de ${monthName(ym)}</b> <a href="#" data-view="financeiro" style="font:400 13px Inter;text-transform:none;color:var(--accent);margin-left:8px">Ver</a></div>
     <div class="card fmini">
@@ -254,6 +288,69 @@ $$('#fiDelete').onclick = async () => {
   state.receipts = state.receipts.filter(x => x.id !== editingIncomeId);
   persist(); $$('#incomeDialog').close(); render(); toast('Receita excluída.');
 };
+
+/* ---------- gastos pessoais: lista, resumo, criar, editar, apagar ---------- */
+const pesCatName = k => (PES_CATS.find(c => c[0] === k) || [, 'Outros'])[1];
+function pesResumoHTML() {
+  const lista = gastosPes();
+  if (!lista.length) return '';
+  const total = r2(sum(lista, g => g.amount));
+  const porCat = PES_CATS.map(([k, l]) => [l, r2(sum(lista.filter(g => g.category === k), g => g.amount))]).filter(([, v]) => v > 0);
+  return `<div class="card fprofit"><div><span class="muted">Total pessoal do mês</span><b>${money(total)}</b></div>
+    <div><span class="muted">Por categoria</span><small>${porCat.map(([l, v]) => `${l} ${money(v)}`).join(' · ')}</small></div></div>`;
+}
+const pesRow = g => `<div class="frow cost" data-fin="pes" data-id="${g.id}" role="button" tabindex="0">
+  <div><b>${esc(g.description || pesCatName(g.category))}</b><small>${pesCatName(g.category)} · ${fmtDate(g.date)}</small></div>
+  <div class="famt">− ${money(g.amount)}</div><span class="muted small-note">editar</span></div>`;
+function openPersonal(id) {
+  editingPersonalId = id || null;
+  const g = (state.gastosPessoais || []).find(x => x.id === id) || {};
+  $$('#personalTitle').innerHTML = id ? 'EDITAR <b>GASTO PESSOAL</b>' : 'NOVO <b>GASTO PESSOAL</b>';
+  $$('#gpCat').innerHTML = PES_CATS.map(([k, l]) => `<option value="${k}">${l}</option>`).join('');
+  $$('#gpDate').value = g.date || (monthOf(todayStr()) === finMonth ? todayStr() : finMonth + '-01');
+  $$('#gpCat').value = g.category || 'combustivel';
+  $$('#gpAmount').value = g.amount ?? '';
+  $$('#gpDesc').value = g.description || '';
+  $$('#gpDelete').classList.toggle('hidden', !id);
+  $$('#personalDialog').showModal();
+}
+$$('#personalForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const date = $$('#gpDate').value;
+  const data = { date, category: $$('#gpCat').value, description: $$('#gpDesc').value.trim(), amount: r2(Math.max(0, Number($$('#gpAmount').value))) };
+  if (!date) return;
+  if (!state.gastosPessoais) state.gastosPessoais = [];
+  if (editingPersonalId) Object.assign(state.gastosPessoais.find(x => x.id === editingPersonalId), data);
+  else state.gastosPessoais.push({ id: uid(), createdAt: new Date().toISOString(), ...data });
+  persist(); $$('#personalDialog').close(); render(); toast('Gasto pessoal salvo.');
+});
+$$('#gpCancel').onclick = () => $$('#personalDialog').close();
+$$('#gpDelete').onclick = async () => {
+  if (!(await askConfirm('Excluir este gasto pessoal?'))) return;
+  state.gastosPessoais = (state.gastosPessoais || []).filter(x => x.id !== editingPersonalId);
+  persist(); $$('#personalDialog').close(); render(); toast('Gasto excluído.');
+};
+
+/* ---------- código de acesso: entrar, ligar e desligar ---------- */
+document.addEventListener('submit', async e => {
+  if (e.target.id !== 'pinForm') return;
+  e.preventDefault();
+  const v = $$('#pinInput').value.trim();
+  if (await sha256Hex(v) === FIN_PIN_HASH) { finLiberado = true; return render(); }
+  $$('#pinErro').textContent = 'Código incorreto.';
+  $$('#pinInput').value = '';
+});
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-fin]'); if (!b) return;
+  const act = b.dataset.fin;
+  if (act === 'pes-new') return openPersonal(null);
+  if (act === 'pes') return openPersonal(b.dataset.id);
+  if (act === 'pin-desligar') {
+    if (!(await askConfirm('Desligar o código do financeiro? Qualquer pessoa com acesso ao app poderá abrir.', 'Desligar'))) return;
+    saveFinSettings({ pinAtivo: false }); return render();
+  }
+  if (act === 'pin-ligar') { saveFinSettings({ pinAtivo: true }); return render(); }
+});
 
 /* ---------- cliques e campos da tela ---------- */
 document.addEventListener('click', async e => {
