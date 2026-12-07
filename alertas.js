@@ -157,6 +157,12 @@ function planoHTML() {
     ${blocoOntem}
     <div class="plano">${[p1, p2, p3, p4].map(p => {
       const ok = marcados.includes(p.n);
+      // feito: a caixinha fecha e mostra só o título e o botão Desmarcar
+      if (ok) return `<div class="card passo ok passo-fechado">
+        <div class="pnum">${p.n}</div>
+        <div class="pbody"><b>${esc(p.titulo)}</b></div>
+        <div class="pact"><span class="asev ok">Feito</span>
+          <button class="btn small" data-plano="${p.n}">Desmarcar</button></div></div>`;
       return `<div class="card passo ${ok || p.done ? 'ok' : ''}">
         <div class="pnum">${p.n}</div>
         <div class="pbody"><b>${esc(p.titulo)}</b>${p.linhas.map(t => `<small>${esc(t)}</small>`).join('')}</div>
