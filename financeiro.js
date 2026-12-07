@@ -16,8 +16,10 @@ let finMonth = '', editingCostId = null, editingIncomeId = null, editingPersonal
    Guardamos só o hash SHA-256 do código, nunca o número. */
 const PES_CATS = [['combustivel', 'Combustível'], ['lanche', 'Lanche'], ['academia', 'Academia'], ['moto', 'Moto'], ['seguro', 'Seguro'], ['outros', 'Outros']];
 const FIN_PIN_HASH = 'b4587def7726374a042eab4694517bfb5e3fcc26c129541a20522da99cf3d74d';
-let finLiberado = false;
+const VALORES_MINUTOS = 10;
+let finLiberadoAte = 0, finTimerOcultar = null;
 const pinAtivo = () => finSettings().pinAtivo !== false;
+const valoresVisiveis = () => !pinAtivo() || Date.now() < finLiberadoAte;
 const gastosPes = () => (state.gastosPessoais || []).filter(g => monthOf(g.date) === finMonth).sort((a, b) => b.date.localeCompare(a.date));
 async function sha256Hex(texto) {
   const bytes = new TextEncoder().encode(texto);
@@ -25,9 +27,8 @@ async function sha256Hex(texto) {
   return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
 }
 function pinGateHTML() {
-  return `<div class="page-head"><h1 class="title"><b>FINANCEIRO</b></h1></div>
-  <div class="card pingate">
-    <p>Digite o código de 4 dígitos para abrir o financeiro.</p>
+  return `<div class="card pingate">
+    <p>Os valores estão ocultos. Digite o código de 4 dígitos para mostrar por ${VALORES_MINUTOS} minutos.</p>
     <form id="pinForm" class="pinform">
       <input id="pinInput" type="password" inputmode="numeric" autocomplete="one-time-code" maxlength="4" pattern="[0-9]{4}" required aria-label="Código de 4 dígitos">
       <button type="submit" class="btn primary">Entrar</button>
@@ -119,8 +120,12 @@ function finResumoAnualHTML() {
 }
 
 function renderFinanceiro() {
+  const html = renderFinanceiroConteudo();
+  if (valoresVisiveis()) return html;
+  return pinGateHTML() + `<div class="valores-ocultos">${html}</div>`;
+}
+function renderFinanceiroConteudo() {
   if (!finMonth) finMonth = todayStr().slice(0, 7);
-  if (pinAtivo() && !finLiberado) return pinGateHTML();
   const ym = finMonth, t = finTotals(ym), set = finSettings(), sim = set.sim || {};
   const goal = Number(set.revenueGoal) || 0, today = todayStr();
   const banner = DB.online && !(DB.ready('costs') && DB.ready('receipts') && DB.ready('settings'))
@@ -205,7 +210,7 @@ function renderFinanceiro() {
 
 function renderFinMini() {
   const ym = todayStr().slice(0, 7), t = finTotals(ym), goal = Number(finSettings().revenueGoal) || 0;
-  if (pinAtivo() && !finLiberado) return '';
+  if (!valoresVisiveis()) return '';
   if (!t.previsto && !t.custos) return '';
   return `<div class="section-title">Financeiro <b>de ${monthName(ym)}</b> <a href="#" data-view="financeiro" style="font:400 13px Inter;text-transform:none;color:var(--accent);margin-left:8px">Ver</a></div>
     <div class="card fmini">
@@ -340,7 +345,12 @@ document.addEventListener('submit', async e => {
   if (e.target.id !== 'pinForm') return;
   e.preventDefault();
   const v = $$('#pinInput').value.trim();
-  if (await sha256Hex(v) === FIN_PIN_HASH) { finLiberado = true; return render(); }
+  if (await sha256Hex(v) === FIN_PIN_HASH) {
+    finLiberadoAte = Date.now() + VALORES_MINUTOS * 60 * 1000;
+    clearTimeout(finTimerOcultar);
+    finTimerOcultar = setTimeout(() => render(), VALORES_MINUTOS * 60 * 1000 + 500);
+    return render();
+  }
   $$('#pinErro').textContent = 'Código incorreto.';
   $$('#pinInput').value = '';
 });
