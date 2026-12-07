@@ -4,7 +4,7 @@
    Usa state, persist, render, toast, esc, uid, todayStr, fmtDate, diffDays, askConfirm, money (clientes.js)
    e os ajudantes de data do calendar.js. */
 
-const COST_CATS = [['ferramenta', 'Ferramenta'], ['assinatura', 'Assinatura'], ['anuncios', 'Anúncios próprios'], ['pessoal', 'Pessoal'], ['impostos', 'Impostos'], ['outros', 'Outros']];
+const COST_CATS = [['ferramenta', 'Ferramenta'], ['assinatura', 'Assinatura'], ['anuncios', 'Anúncios próprios'], ['pessoal', 'Pessoal'], ['impostos', 'Impostos'], ['marketplace', 'Marketplace / Mercado Livre'], ['outros', 'Outros']];
 const ROLES = [['gestao', 'Gestão (clientes, prazos e atendimento)'], ['ia', 'Criação com IA (conteúdo, vídeos e sites)']];
 const r2 = n => Math.round((Number(n) || 0) * 100) / 100;
 const byPayDay = l => l.slice().sort((a, b) => (a.payDay || 99) - (b.payDay || 99) || a.name.localeCompare(b.name));
@@ -14,7 +14,7 @@ let finMonth = '', editingCostId = null, editingIncomeId = null, editingPersonal
 /* ---------- gastos pessoais (temporário) e código de acesso ----------
    O código é só uma barreira contra clique acidental: o arquivo do app é visível, então quem olhar o código-fonte vê o hash.
    Guardamos só o hash SHA-256 do código, nunca o número. */
-const PES_CATS = [['combustivel', 'Combustível'], ['lanche', 'Lanche'], ['supermercado', 'Supermercado'], ['academia', 'Academia'], ['moto', 'Moto / manutenção'], ['seguro', 'Seguro'], ['outros', 'Outros']];
+const PES_CATS = [['combustivel', 'Combustível'], ['lanche', 'Lanche'], ['supermercado', 'Supermercado'], ['academia', 'Academia'], ['moto', 'Moto / manutenção'], ['seguro', 'Seguro'], ['marketplace', 'Marketplace / Mercado Livre'], ['outros', 'Outros']];
 const FIN_PIN_HASH = 'b4587def7726374a042eab4694517bfb5e3fcc26c129541a20522da99cf3d74d';
 const pinAtivo = () => finSettings().pinAtivo !== false;
 const gastosPes = () => (state.gastosPessoais || []).filter(g => monthOf(g.date) === finMonth).sort((a, b) => b.date.localeCompare(a.date));
@@ -281,7 +281,7 @@ function pesResumoHTML() {
   const porCat = PES_CATS.map(([k, l]) => [l, r2(sum(lista.filter(g => g.category === k), g => g.amount))]).filter(([, v]) => v > 0);
   const porCartao = [['PJ', 'Cartão PJ'], ['PF', 'Cartão PF'], [null, 'Sem cartão marcado']]
     .map(([k, l]) => [l, r2(sum(lista.filter(g => (g.card || null) === k), g => g.amount))]).filter(([, v]) => v > 0);
-  return `<div class="card fprofit"><div><span class="muted">Total gasto pessoal no mês</span><b>${money(total)}</b></div></div>
+  return `<div class="pes-total" style="margin-top:18px"><div class="card fprofit"><div><span class="muted">Total gasto pessoal no mês</span><b>${money(total)}</b></div></div></div>
     <div class="grid2 pes-resumo">
       <div class="card"><b>Por categoria</b>${porCat.map(([l, v]) => linha(l, v)).join('')}</div>
       <div class="card"><b>Por cartão</b>${porCartao.map(([l, v]) => linha(l, v)).join('')}</div>
