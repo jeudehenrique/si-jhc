@@ -14,7 +14,7 @@ let finMonth = '', editingCostId = null, editingIncomeId = null, editingPersonal
 /* ---------- gastos pessoais (temporário) e código de acesso ----------
    O código é só uma barreira contra clique acidental: o arquivo do app é visível, então quem olhar o código-fonte vê o hash.
    Guardamos só o hash SHA-256 do código, nunca o número. */
-const PES_CATS = [['combustivel', 'Combustível'], ['lanche', 'Lanche'], ['academia', 'Academia'], ['moto', 'Moto'], ['seguro', 'Seguro'], ['outros', 'Outros']];
+const PES_CATS = [['combustivel', 'Combustível'], ['lanche', 'Lanche'], ['supermercado', 'Supermercado'], ['academia', 'Academia'], ['moto', 'Moto'], ['seguro', 'Seguro'], ['outros', 'Outros']];
 const FIN_PIN_HASH = 'b4587def7726374a042eab4694517bfb5e3fcc26c129541a20522da99cf3d74d';
 const pinAtivo = () => finSettings().pinAtivo !== false;
 const gastosPes = () => (state.gastosPessoais || []).filter(g => monthOf(g.date) === finMonth).sort((a, b) => b.date.localeCompare(a.date));
@@ -173,20 +173,9 @@ function renderFinanceiroConteudo() {
 
   <div class="section-title">Gastos <b>pessoais</b> <span class="muted small-note">(temporário, não entra nos custos da empresa)</span>
     <button class="btn small primary" data-fin="pes-new" style="margin-left:8px">+ Gasto</button></div>
-  ${pesResumoHTML()}
   <div class="flist">${gastosPes().length ? gastosPes().map(pesRow).join('') : '<div class="card empty">Nenhum gasto pessoal neste mês.</div>'}</div>
+  ${pesResumoHTML()}
 
-  <div class="section-title">Simulador de <b>contratação</b></div>
-  <div class="card sim">
-    <div class="grid2 simin">
-      <label>Vaga<select id="simRole">${ROLES.map(([k, l]) => `<option value="${k}" ${(sim.simRole || 'gestao') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-      <label>Salário ou valor mensal (R$)<input id="simSalary" type="number" min="0" step="50" value="${sim.simSalary ?? 2000}"></label>
-      <label>Encargos CLT (%)<input id="simCharges" type="number" min="0" max="150" step="1" value="${sim.simCharges ?? 30}"></label>
-      <label>Benefícios CLT (VT, VR) R$<input id="simBenefits" type="number" min="0" step="10" value="${sim.simBenefits ?? 0}"></label>
-      <label>Clientes a mais que a pessoa permite<input id="simExtra" type="number" min="0" max="50" step="1" value="${sim.simExtra ?? 8}"></label>
-    </div>
-    <div id="simRes" class="simres">${simResultHTML()}</div>
-  </div>
   <p class="note">A SI só registra e calcula o que você lança: nada é cobrado nem enviado. Custos fixos valem para todos os meses enquanto estiverem ativos.</p>
   <p class="note">Código de acesso ao financeiro: ${pinAtivo() ? 'ligado' : 'desligado'}.
     ${pinAtivo() ? '<button class="btn small ghost" data-fin="pin-desligar">Desligar código</button>' : '<button class="btn small ghost" data-fin="pin-ligar">Ligar código</button>'}</p>`;
@@ -287,12 +276,20 @@ function pesResumoHTML() {
   const lista = gastosPes();
   if (!lista.length) return '';
   const total = r2(sum(lista, g => g.amount));
+  const linha = (nome, v) => `<div class="simline">${nome} <span>${money(v)}</span></div>`;
   const porCat = PES_CATS.map(([k, l]) => [l, r2(sum(lista.filter(g => g.category === k), g => g.amount))]).filter(([, v]) => v > 0);
-  return `<div class="card fprofit"><div><span class="muted">Total pessoal do mês</span><b>${money(total)}</b></div>
-    <div><span class="muted">Por categoria</span><small>${porCat.map(([l, v]) => `${l} ${money(v)}`).join(' · ')}</small></div></div>`;
+  const porCartao = [['PJ', 'Cartão PJ'], ['PF', 'Cartão PF'], [null, 'Sem cartão marcado']]
+    .map(([k, l]) => [l, r2(sum(lista.filter(g => (g.card || null) === k), g => g.amount))]).filter(([, v]) => v > 0);
+  return `<div class="card sim">
+    <div class="simline"><b>Total gasto pessoal no mês</b><span><b>${money(total)}</b></span></div>
+    <div class="grid2" style="margin-top:10px">
+      <div><b>Por categoria</b>${porCat.map(([l, v]) => linha(l, v)).join('')}</div>
+      <div><b>Por cartão</b>${porCartao.map(([l, v]) => linha(l, v)).join('')}</div>
+    </div>
+  </div>`;
 }
 const pesRow = g => `<div class="frow cost" data-fin="pes" data-id="${g.id}" role="button" tabindex="0">
-  <div><b>${esc(g.description || pesCatName(g.category))}</b><small>${pesCatName(g.category)} · ${fmtDate(g.date)}</small></div>
+  <div><b>${esc(g.description || pesCatName(g.category))}</b><small>${pesCatName(g.category)}${g.card ? ' · cartão ' + g.card : ''} · ${fmtDate(g.date)}</small></div>
   <div class="famt">− ${money(g.amount)}</div><span class="muted small-note">editar</span></div>`;
 function openPersonal(id) {
   editingPersonalId = id || null;
@@ -303,13 +300,14 @@ function openPersonal(id) {
   $$('#gpCat').value = g.category || 'combustivel';
   $$('#gpAmount').value = g.amount ?? '';
   $$('#gpDesc').value = g.description || '';
+  $$('#gpCard').value = g.card || '';
   $$('#gpDelete').classList.toggle('hidden', !id);
   $$('#personalDialog').showModal();
 }
 $$('#personalForm').addEventListener('submit', e => {
   e.preventDefault();
   const date = $$('#gpDate').value;
-  const data = { date, category: $$('#gpCat').value, description: $$('#gpDesc').value.trim(), amount: r2(Math.max(0, Number($$('#gpAmount').value))) };
+  const data = { date, category: $$('#gpCat').value, card: $$('#gpCard').value || null, description: $$('#gpDesc').value.trim(), amount: r2(Math.max(0, Number($$('#gpAmount').value))) };
   if (!date) return;
   if (!state.gastosPessoais) state.gastosPessoais = [];
   if (editingPersonalId) Object.assign(state.gastosPessoais.find(x => x.id === editingPersonalId), data);

@@ -70,8 +70,8 @@ const DB = (() => {
         month: r.month || null, installment: r.installment ?? null, dueDate: r.due_date, paidAt: r.paid_at || null, createdAt: r.created_at }) },
     // gastos pessoais (temporário): ficam separados dos custos da empresa
     { key: 'gastosPessoais', table: 'gastos_pessoais', optional: true, order: 'date',
-      to: g => ({ id: g.id, date: g.date, category: g.category, description: g.description || '', amount: Number(g.amount) || 0, created_at: g.createdAt }),
-      from: r => ({ id: r.id, date: r.date, category: r.category, description: r.description || '', amount: Number(r.amount) || 0, createdAt: r.created_at }) },
+      to: g => ({ id: g.id, date: g.date, category: g.category, card: g.card || null, description: g.description || '', amount: Number(g.amount) || 0, created_at: g.createdAt }),
+      from: r => ({ id: r.id, date: r.date, category: r.category, card: r.card || null, description: r.description || '', amount: Number(r.amount) || 0, createdAt: r.created_at }) },
     // resumo do Painel Meta Ads: só LEITURA aqui (o script sync-meta.mjs é quem escreve)
     { key: 'ads', table: 'ads_accounts', optional: true, readonly: true,
       to: a => ({ id: a.id }),
