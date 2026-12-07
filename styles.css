@@ -813,3 +813,8 @@ html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%;text-size-adjus
 .pinform input{font-size:20px;letter-spacing:6px;width:150px;text-align:center}
 
 /* valores ocultos até o código ser digitado (ficam visíveis por 10 minutos) */
+
+/* fechamento do mês */
+.fech{display:flex;flex-direction:column;gap:6px;margin:12px 0}
+.fech.urgente{border-color:#ef4444;background:rgba(239,68,68,.12)}
+.fech.urgente b{color:#fca5a5}

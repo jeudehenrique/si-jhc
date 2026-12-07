@@ -13,6 +13,13 @@ function computeAlerts() {
   const day = d => diffDays(d) < 0 ? `${Math.abs(diffDays(d))} dia${Math.abs(diffDays(d)) > 1 ? 's' : ''} de atraso` : diffDays(d) === 0 ? 'hoje' : `em ${diffDays(d)} dia${diffDays(d) > 1 ? 's' : ''}`;
   const cname = id => state.clients.find(c => c.id === id)?.name || 'Sem cliente';
 
+  // fechamento do mês: aviso 3 dias antes e urgente no último dia, até a prestação de contas ser confirmada
+  const fech = fechamentoInfo(ym);
+  if (!fech.confirmado && fech.dias >= 0 && fech.dias <= 3) {
+    if (fech.dias === 0) add('late', '🔴', `URGENTE: fechamento do mês de ${monthName(ym)}`, 'hoje é o último dia: atualize anúncios, ferramentas, outros custos e gastos pessoais, e depois confirme o fechamento no Financeiro', { go: 'financeiro' });
+    else add('soon', '📋', `Fechamento do mês em ${fech.dias} dia${fech.dias > 1 ? 's' : ''}`, 'prestação de contas: confira anúncios, ferramentas, custos e gastos pessoais no Financeiro', { go: 'financeiro' });
+  }
+
   // financeiro: parcelas do mês ainda não recebidas
   parcels(ym).filter(p => !p.paid && p.due <= soon).forEach(p => {
     const sev = p.due < today ? 'late' : p.due === today ? 'today' : 'soon';

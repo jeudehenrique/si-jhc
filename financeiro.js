@@ -111,6 +111,22 @@ function finResumoAnualHTML() {
 
 // os valores são ocultados pelo botão "Valores" do topo (privacidade.js), que pede o código
 function renderFinanceiro() { return renderFinanceiroConteudo(); }
+
+/* fechamento do mês: último dia do mês e se a prestação de contas já foi confirmada */
+function fechamentoInfo(ym) {
+  const dias = daysOfMonth(ym), last = dias[dias.length - 1];
+  return { last, dias: diffDays(last), confirmado: finSettings().fechadoMes === ym };
+}
+function fechamentoHTML() {
+  const ym = todayStr().slice(0, 7), f = fechamentoInfo(ym);
+  if (f.confirmado || f.dias > 3) return '';
+  const urgente = f.dias === 0;
+  return `<div class="card fech ${urgente ? 'urgente' : ''}">
+    <b>${urgente ? '🔴 URGENTE: ' : '📋 '}fechamento do mês de ${monthName(ym)}</b>
+    <small>${urgente ? 'Hoje é o último dia. ' : `Faltam ${f.dias} dia${f.dias > 1 ? 's' : ''}. `}Atualize anúncios, ferramentas, outros custos e os gastos pessoais, e confirme.</small>
+    <button class="btn small primary" data-fin="fechar-mes">OK, fechamento confirmado</button>
+  </div>`;
+}
 function renderFinanceiroConteudo() {
   if (!finMonth) finMonth = todayStr().slice(0, 7);
   const ym = finMonth, t = finTotals(ym), set = finSettings(), sim = set.sim || {};
@@ -141,6 +157,7 @@ function renderFinanceiroConteudo() {
   </div>
   ${banner}
   ${finResumoAnualHTML()}
+  ${fechamentoHTML()}
   <div class="cal-controls"><div class="month-nav">
     <button class="btn ghost small" data-fin="prev" aria-label="Mês anterior">‹</button><b>${monthLabel(ym)}</b>
     <button class="btn ghost small" data-fin="next" aria-label="Próximo mês">›</button><button class="btn ghost small" data-fin="today">Hoje</button>
@@ -327,6 +344,7 @@ $$('#gpDelete').onclick = async () => {
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-fin]'); if (!b) return;
   const act = b.dataset.fin;
+  if (act === 'fechar-mes') { saveFinSettings({ fechadoMes: todayStr().slice(0, 7) }); render(); return toast('Fechamento confirmado.'); }
   if (act === 'pes-new') return openPersonal(null);
   if (act === 'pes') return openPersonal(b.dataset.id);
   if (act === 'pin-desligar') {
