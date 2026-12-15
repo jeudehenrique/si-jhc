@@ -165,7 +165,7 @@ function demandGroupsHTML(list) {
   const groups = AGENTS.filter(a => a.rooms.length).map(a => ({ title: `${a.icon} Agente ${a.num} · ${a.title}`, items: list.filter(d => a.rooms.includes(d.room)) }));
   const known = AGENTS.flatMap(a => a.rooms);
   groups.push({ title: '🗂️ Outras salas', items: list.filter(d => !known.includes(d.room)) });
-  return groups.filter(g => g.items.length).map(g => {
+  return groups.filter(g => g.items.some(isOpen)).map(g => {
     const open = g.items.filter(isOpen).length;
     return `<div class="dgroup"><div class="dgroup-head"><b>${g.title}</b><span>${open} em aberto${g.items.length > open ? ' · ' + (g.items.length - open) + ' concluída(s)' : ''}</span></div>
       <div class="list">${g.items.map(itemHTML).join('')}</div></div>`;
