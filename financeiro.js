@@ -127,6 +127,16 @@ function fechamentoHTML() {
     <button class="btn small primary" data-fin="fechar-mes">OK, fechamento confirmado</button>
   </div>`;
 }
+/* Pendências primeiro (atrasadas e de hoje no topo, depois por data); recebidos embaixo */
+function recebimentosOrdenados(t, today, parcelRow, avRow) {
+  const itens = [
+    ...t.ps.map(p => ({ paid: !!p.paid, date: p.paid ? (p.rec.paidAt || '') : p.due, html: parcelRow(p) })),
+    ...t.av.map(r => ({ paid: !!r.paidAt, date: r.paidAt ? r.paidAt : r.dueDate, html: avRow(r) }))
+  ];
+  const pend = itens.filter(i => !i.paid).sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  const rec = itens.filter(i => i.paid).sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  return [...pend, ...rec].map(i => i.html).join('');
+}
 function renderFinanceiroConteudo() {
   if (!finMonth) finMonth = todayStr().slice(0, 7);
   const ym = finMonth, t = finTotals(ym), set = finSettings(), sim = set.sim || {};
@@ -183,7 +193,7 @@ function renderFinanceiroConteudo() {
   ${noFee.length ? `<div class="alertbox">⚠️ <div>${noFee.length} cliente(s) sem valor na ficha: ${noFee.map(c => esc(c.name)).join(', ')}. <a href="#" data-act="clients" style="color:var(--accent)">Completar</a></div></div>` : ''}
 
   <div class="section-title">Recebimentos <b>do mês</b> <button class="btn small primary" data-fin="income-new" style="margin-left:8px">+ Receita avulsa</button></div>
-  <div class="flist">${t.ps.length || t.av.length ? t.ps.map(parcelRow).join('') + t.av.map(avRow).join('')
+  <div class="flist">${t.ps.length || t.av.length ? recebimentosOrdenados(t, today, parcelRow, avRow)
     : '<div class="card empty">Nada a receber neste mês. Cadastre o valor e os dias de pagamento na ficha dos clientes.</div>'}</div>
 
   <div class="section-title">Custos <b>do mês</b> <button class="btn small primary" data-fin="cost-new" style="margin-left:8px">+ Custo</button></div>
